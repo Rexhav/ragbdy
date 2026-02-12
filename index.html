@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHAWLA OMEGA | THE GORILLA ARCHIVE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bungee+Spice&family=Permanent+Marker&family=Space+Grotesk:wght@300;700&family=Homemade+Apple&display=swap');
+
+        :root {
+            --paper: #f9f7f2;
+            --accent: #facc15;
+        }
+
+        body {
+            background-color: var(--paper);
+            color: #1a1a1a;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+            background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+        }
+
+        /* LIQUID GLASS OVERLAY */
+        .liquid-glass {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(25px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 40px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.1);
+        }
+
+        /* FLYING ELEMENTS */
+        .flying-emoji {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            font-size: 2.5rem;
+        }
+
+        /* PREMIUM TACTILE ENVELOPES */
+        .envelope-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 4rem;
+            width: 100%;
+            max-width: 1400px;
+            padding: 2rem;
+        }
+
+        .envelope {
+            width: 100%;
+            height: 260px;
+            background: #d5bdaf;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: #b08968;
+            clip-path: polygon(0 0, 100% 0, 50% 50%);
+            z-index: 10;
+            transform-origin: top;
+            transition: transform 0.6s ease;
+        }
+
+        .envelope:hover .envelope-flap {
+            transform: rotateX(165deg);
+        }
+
+        .letter {
+            position: absolute;
+            inset: 8px;
+            background: white;
+            padding: 25px;
+            font-family: 'Permanent Marker', cursive;
+            transition: transform 0.7s ease, z-index 0s 0.3s;
+            z-index: 5;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.05);
+        }
+
+        .envelope:hover .letter {
+            transform: translateY(-160px) scale(1.05);
+            z-index: 20;
+        }
+
+        /* DEAN'S LIST CERTIFICATE */
+        .certificate-frame {
+            border: 12px double #8c7851;
+            background: #fffdf9;
+            padding: 3rem;
+            position: relative;
+            box-shadow: 20px 20px 0px rgba(140, 120, 81, 0.1);
+        }
+
+        /* GAME CANVAS */
+        #game-box {
+            width: 100%;
+            max-width: 500px;
+            height: 600px;
+            background: #fff;
+            border: 6px solid #1a1a1a;
+            position: relative;
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.15);
+        }
+
+        #gorilla { position: absolute; bottom: 15px; font-size: 70px; user-select: none; z-index: 10; }
+
+        .lightning {
+            position: fixed; inset: 0; background: white; opacity: 0; z-index: 10000; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lightning" id="flash"></div>
+
+    <audio id="bgm" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"></audio>
+    <audio id="sfx-smash" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+    <audio id="sfx-munch" src="https://assets.mixkit.co/active_storage/sfx/686/686-preview.mp3"></audio>
+
+    <div id="barrier" class="fixed inset-0 z-[10000] bg-white/30 backdrop-blur-[50px] flex flex-col items-center justify-center p-6">
+        <div class="liquid-glass p-12 text-center max-w-lg w-full">
+            <h1 class="bungee text-6xl mb-6">GORILLA<br>PORTAL</h1>
+            <p class="mb-12 font-bold uppercase tracking-[0.3em] text-zinc-500">Smash the glass to begin</p>
+            <button id="smash-btn" class="bg-black text-white px-14 py-6 rounded-3xl font-black text-3xl shadow-2xl active:scale-90 transition">
+                TAP TO SMASH (7)
+            </button>
+        </div>
+    </div>
+
+    <main id="content" class="hidden opacity-0">
+        
+        <section class="min-h-screen flex flex-col items-center justify-center py-20 px-6 overflow-hidden">
+            <h2 class="bungee text-7xl md:text-[9rem] text-center leading-none mb-10">RAGHAV<br>CHAWLA</h2>
+            <div class="relative">
+                <div class="absolute -top-10 left-1/2 -translate-x-1/2 bg-yellow-600/30 backdrop-blur-sm w-32 h-10 rotate-3 z-10"></div>
+                <div class="bg-white p-4 shadow-2xl transform rotate-[-3deg]">
+                    <div class="w-80 h-[500px] bg-zinc-100 overflow-hidden">
+                        <video src="media/15.mp4" autoplay loop muted class="w-full h-full object-cover"></video>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-40 px-6 flex flex-col items-center bg-white/40">
+            <div class="certificate-frame max-w-3xl w-full text-center">
+                <h3 class="font-serif text-2xl uppercase tracking-[0.4em] mb-4">The Northcap University</h3>
+                <h4 class="text-5xl font-bold mb-8">DEAN'S LIST REJECTION</h4>
+                <div class="w-40 h-1 bg-zinc-800 mx-auto mb-10"></div>
+                <p class="text-2xl italic leading-relaxed mb-8">
+                    "After a legendary streak of academic excellence, Raghav Chawla has officially been removed from the 2026 Dean's List."
+                </p>
+                <div class="bg-black text-white p-8 rounded-2xl text-left">
+                    <p class="font-bold mb-4 uppercase tracking-widest text-yellow-400">Reasoning:</p>
+                    <p class="opacity-80 leading-loose">
+                        Unprecedented levels of 🦍 behavior. Chawla was caught choosing a PhD in **Banana Quality Control** over Data Structures. Attendance was sacrificed for the pursuit of the perfect Zomato snap.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-20 px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-8 max-w-[1600px] mx-auto" id="gallery">
+                </div>
+        </section>
+
+        <section class="py-40 flex flex-col items-center bg-zinc-900/5">
+            <h2 class="bungee text-6xl mb-32">PRIVATE VOICES</h2>
+            <div class="envelope-grid">
+                
+                <div class="envelope">
+                    <div class="envelope-flap"></div>
+                    <div class="letter">
+                        <p class="text-sm border-b-2 border-zinc-100 pb-2 mb-4 text-zinc-400">FROM: KRISH</p>
+                        <p class="text-xl">Bhagwan ne tujhe height extra di, par dimaag normal pack mein bhej diya 🤣</p>
+                    </div>
+                    <p class="absolute bottom-6 left-6 font-bold text-white/40 text-2xl">KRISH</p>
+                </div>
+
+                <div class="envelope" style="background: #a98467;">
+                    <div class="envelope-flap" style="background: #6c584c;"></div>
+                    <div class="letter">
+                        <p class="text-sm border-b-2 border-zinc-100 pb-2 mb-4 text-zinc-400">FROM: SACHIN</p>
+                        <p class="text-xl">Happy bday raghav saand... Joh pelna chahta hai raand, krta rehta sirf kaand. Ek din tujhe peldu hoke bhaand!</p>
+                    </div>
+                    <p class="absolute bottom-6 left-6 font-bold text-white/40 text-2xl">SACHIN</p>
+                </div>
+
+                <div class="envelope" style="background: #adc178;">
+                    <div class="envelope-flap" style="background: #606c38;"></div>
+                    <div class="letter">
+                        <p class="text-sm border-b-2 border-zinc-100 pb-2 mb-4 text-zinc-400">FROM: YASH</p>
+                        <p class="text-xl">Pahad pr chde ghoda, Raghav gift me lele mera **** 🍆</p>
+                    </div>
+                    <p class="absolute bottom-6 left-6 font-bold text-white/40 text-2xl">YASH</p>
+                </div>
+
+                <div class="envelope" style="background: #bc9c6a;">
+                    <div class="envelope-flap" style="background: #8c7851;"></div>
+                    <div class="letter overflow-y-auto">
+                        <p class="text-sm border-b-2 border-zinc-100 pb-2 mb-4 text-zinc-400">FROM: RAGHAV (ME)</p>
+                        <p class="text-base leading-relaxed">
+                            Happy Birthday Raghav bhai! NCU first year se saath, tab se tension hui bye-bye ✨. Jab bhi kisi mess mein main phas jaata tha bhai, dil kehta tha “chill kar… Raghav sambhaal lega bhai.” Tu mera Hulk – strong AF 💪. Iron Man bhi tu hi – dimaag super fly 🧠. Bahadurgarh ka swag, style full on tight 😎. Stay strong, stay genius, and food snaps band mat karna bhai!
+                        </p>
+                    </div>
+                    <p class="absolute bottom-6 left-6 font-bold text-white/40 text-2xl uppercase">The Anthem</p>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="min-h-screen py-32 flex flex-col items-center justify-center px-6">
+            <h2 class="bungee text-5xl mb-12">GORILLA RITUAL</h2>
+            <div id="game-box">
+                <div id="game-overlay" class="absolute inset-0 z-50 bg-white/95 flex flex-col items-center justify-center text-center p-8">
+                    <h5 class="text-3xl font-black mb-6">FEED THE BEAST</h5>
+                    <p class="mb-10 text-zinc-400 font-bold">Catch 10 Bananas to reveal the Gift</p>
+                    <button id="start-btn" class="bg-black text-white px-10 py-4 rounded-2xl font-bold text-xl active:scale-90 transition">START GAME</button>
+                </div>
+                <div id="gorilla">🦍</div>
+                <div id="score" class="absolute top-6 right-6 font-black text-4xl text-zinc-200">0/10</div>
+            </div>
+            <div id="win-msg" class="hidden mt-12 text-center animate-bounce">
+                <p class="text-green-600 font-black text-3xl">GORILLA SATISFIED.</p>
+                <p class="text-zinc-500 font-bold mt-2">Scroll down for the Zomato Vault ↓</p>
+            </div>
+        </section>
+
+        <section id="vault" class="min-h-screen py-20 flex flex-col items-center justify-center px-6 opacity-0">
+            <div class="liquid-glass p-12 md:p-24 text-center max-w-2xl w-full border-t-[12px] border-red-500">
+                <h3 class="bungee text-5xl text-red-600 mb-10">ZOMATO VAULT</h3>
+                <div class="bg-black/5 p-8 rounded-3xl border-4 border-dashed border-zinc-200 mb-12">
+                    <p class="text-sm font-bold uppercase tracking-[0.3em] text-zinc-400 mb-4">GIFT CARD CODE</p>
+                    <p class="text-4xl font-mono font-black tracking-tighter">7000-6217-7557-XXXX</p>
+                </div>
+                <button onclick="reveal()" class="bg-black text-white w-full py-6 rounded-3xl font-black text-2xl shadow-xl hover:scale-105 transition">
+                    REVEAL LAST DIGIT & PIN
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- FLYING CHAOS ---
+        const emojis = ['🦍', '🍌', '🍕', '💪', '🔥', '🏀', '✨'];
+        function spawnEmoji() {
+            const el = document.createElement('div');
+            el.className = 'flying-emoji';
+            el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.top = '110vh';
+            document.body.appendChild(el);
+
+            gsap.to(el, {
+                y: -120 + 'vh',
+                x: (Math.random() - 0.5) * 400,
+                rotation: Math.random() * 720,
+                duration: Math.random() * 4 + 3,
+                ease: "none",
+                onComplete: () => el.remove()
+            });
+        }
+        setInterval(spawnEmoji, 600);
+
+        // --- ENTRY & SMASH ---
+        let taps = 7;
+        const smashBtn = document.getElementById('smash-btn');
+        const smashSfx = document.getElementById('sfx-smash');
+        const bgm = document.getElementById('bgm');
+
+        smashBtn.addEventListener('click', () => {
+            taps--;
+            smashBtn.innerText = `TAP TO SMASH (${taps})`;
+            smashSfx.currentTime = 0; smashSfx.play();
+            bgm.play();
+            gsap.to('#flash', { opacity: 0.4, duration: 0.1, yoyo: true, repeat: 1 });
+
+            if(taps <= 0) {
+                gsap.to('#barrier', { opacity: 0, scale: 2.5, duration: 1, onComplete: () => {
+                    document.getElementById('barrier').remove();
+                    document.getElementById('content').classList.remove('hidden');
+                    gsap.to('#content', { opacity: 1, duration: 1.5 });
+                    initArchive();
+                }});
+            }
+        });
+
+        function initArchive() {
+            gsap.registerPlugin(ScrollTrigger);
+            
+            // Gallery
+            const gal = document.getElementById('gallery');
+            for(let i=1; i<=14; i++) {
+                const card = document.createElement('div');
+                card.className = "bg-white p-3 shadow-xl opacity-0 translate-y-20";
+                card.style.transform = `rotate(${Math.random() * 10 - 5}deg)`;
+                card.innerHTML = `<img src="media/${i}.jpeg" class="w-full h-72 object-cover grayscale hover:grayscale-0 transition-all">`;
+                gal.appendChild(card);
+                gsap.to(card, { scrollTrigger: { trigger: card, start: "top 95%" }, opacity: 1, y: 0, duration: 1 });
+            }
+
+            // Game
+            const startBtn = document.getElementById('start-btn');
+            const gOverlay = document.getElementById('game-overlay');
+            const gBox = document.getElementById('game-box');
+            const gorilla = document.getElementById('gorilla');
+            const scoreDisp = document.getElementById('score');
+            const munchSfx = document.getElementById('sfx-munch');
+            
+            let score = 0;
+            let active = false;
+            let gX = 215;
+
+            startBtn.addEventListener('click', () => {
+                gOverlay.style.display = 'none';
+                active = true;
+                runRitual();
+            });
+
+            gBox.addEventListener('mousemove', (e) => {
+                const r = gBox.getBoundingClientRect();
+                gX = e.clientX - r.left - 35;
+                if(gX < 0) gX = 0; if(gX > 430) gX = 430;
+                gorilla.style.left = gX + "px";
+            });
+
+            function runRitual() {
+                const spawn = setInterval(() => {
+                    if(!active) { clearInterval(spawn); return; }
+                    const b = document.createElement('div');
+                    b.innerHTML = "🍌";
+                    b.className = "absolute text-5xl z-0";
+                    b.style.left = Math.random() * 450 + "px";
+                    b.style.top = "-50px";
+                    gBox.appendChild(b);
+
+                    gsap.to(b, {
+                        y: 650, duration: 2.5, ease: "none",
+                        onUpdate: () => {
+                            const br = b.getBoundingClientRect();
+                            const gr = gorilla.getBoundingClientRect();
+                            if(br.bottom > gr.top && br.left < gr.right && br.right > gr.left) {
+                                score++;
+                                scoreDisp.innerText = `${score}/10`;
+                                munchSfx.currentTime = 0; munchSfx.play();
+                                b.remove();
+                                if(score >= 10) {
+                                    active = false;
+                                    document.getElementById('win-msg').classList.remove('hidden');
+                                    gsap.to('#vault', { opacity: 1, duration: 2 });
+                                }
+                            }
+                        },
+                        onComplete: () => b.remove()
+                    });
+                }, 900);
+            }
+        }
+
+        function reveal() {
+            window.location.href = "https://wa.me/918447981683?text=Abe oye Gorilla! Ritual complete. Zomato code ka last digit aur PIN bata please! 🦍🎂";
+        }
+    </script>
+</body>
+</html>
